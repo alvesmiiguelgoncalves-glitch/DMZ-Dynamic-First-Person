@@ -1,0 +1,70 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      dmz_ref:
+        description: 'Branch, tag ou commit do DragonMine Z para compilar contra'
+        required: false
+        default: 'main'
+
+permissions:
+  contents: write
+
+env:
+  DMZ_REPO: DragonMineZ/dragonminez
+  DMZ_REF: ${{ github.event.inputs.dmz_ref || 'main' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do addon
+        uses: actions/checkout@v4
+
+      - name: Checkout do DragonMine Z (${{ env.DMZ_REF }})
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DMZ_REPO }}
+          ref: ${{ env.DMZ_REF }}
+          path: dmz-src
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # Compila o DMZ a partir do codigo-fonte so para termos as classes dele
+      # (com nomes mapeados) no classpath de compilacao do addon.
+      - name: Compilar classes do DragonMine Z
+        working-directory: dmz-src
+        run: |
+          chmod +x gradlew
+          ./gradlew compileJava --no-daemon --stacktrace
+          jar cf "$GITHUB_WORKSPACE/dmz-dev.jar" -C build/classes/java/main .
+
+      - name: Compilar o addon
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon --stacktrace -PdmzDevJar="$GITHUB_WORKSPACE/dmz-dev.jar"
+
+      - name: Enviar artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: dmzfphair
+          path: build/libs/*.jar
+          if-no-files-found: error
+
+      - name: Publicar release (tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/libs/*.jar
