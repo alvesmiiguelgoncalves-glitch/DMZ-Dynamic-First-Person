@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.dmzfphair.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "dmzfphair.refmap.json",
+  "client": [
+    "ConfigMenuScreenMixin",
+    "DMZHairLayerMixin",
+    "DMZRacePartsLayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
