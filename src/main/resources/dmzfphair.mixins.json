@@ -5,9 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "dmzfphair.refmap.json",
   "client": [
-    "ConfigMenuScreenMixin",
-    "DMZHairLayerMixin",
-    "DMZRacePartsLayerMixin"
+    "ConfigMenuScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

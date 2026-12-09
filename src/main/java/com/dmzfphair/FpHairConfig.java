@@ -14,8 +14,9 @@ import java.util.Properties;
 /**
  * Configuracao do cliente, salva em config/dmzfphair-client.properties.
  * O "enabled" e alterado pelo menu de configuracoes do DMZ (aba Visuais).
- * Os offsets (em pixels do modelo, 1/16 de bloco) so podem ser editados no arquivo,
- * e servem para afastar a franja/antenas da camera caso fiquem "cortadas".
+ * Os offsets (em pixels do modelo, 1/16 de bloco, relativos a camera:
+ * X = direita, Y = cima, Z = para tras / negativo = para frente) so podem ser
+ * editados no arquivo e servem para ajustar onde a franja/antenas aparecem na tela.
  */
 public final class FpHairConfig {
 	public static final String MENU_KEY = "config.fpHairAntennae";
@@ -104,7 +105,7 @@ public final class FpHairConfig {
 		try {
 			Files.createDirectories(path.getParent());
 			try (Writer writer = Files.newBufferedWriter(path)) {
-				props.store(writer, "DMZ First Person Hair & Antennae - offsets em pixels do modelo (1/16 de bloco)");
+				props.store(writer, "DMZ First Person Hair & Antennae - offsets em pixels (1/16 de bloco): X=direita, Y=cima, Z=tras (negativo=frente)");
 			}
 		} catch (IOException e) {
 			LOGGER.warn("Nao foi possivel salvar {}", path, e);

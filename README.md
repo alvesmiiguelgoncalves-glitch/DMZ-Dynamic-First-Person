@@ -1,9 +1,11 @@
 # DMZ: First Person Hair & Antennae
 
-Addon **client-side** para o [DragonMine Z](https://github.com/DragonMineZ/dragonminez) (Forge 1.20.1) que mostra, no modo de **primeira pessoa animado** do DMZ:
+Addon **client-side** para o [DragonMine Z](https://github.com/DragonMineZ/dragonminez) (Forge 1.20.1) que mostra, em **primeira pessoa normal** (a do Minecraft, com as mãos):
 
 - as **4 mechas da frente** do cabelo (face `FRONT` do sistema de cabelo do DMZ), **com a física**;
-- as **antenas** dos namekuseijins (osso `antennas1`), com a cor do corpo e o tint de aura/transformação.
+- as **antenas** dos namekuseijins (osso `antennas1`), com a cor do corpo.
+
+O cabelo é desenhado **preso à câmera**, no mesmo passe em que o jogo desenha as mãos. Não usa o modelo animado de primeira pessoa do DMZ.
 
 Inspirado nos mods de primeira pessoa do *Sparking! Zero*.
 
@@ -11,22 +13,23 @@ Inspirado nos mods de primeira pessoa do *Sparking! Zero*.
 
 No jogo: **Menu de configurações do DMZ → Visuais → "Mostrar franja e antenas em 1ª pessoa"** (fica logo abaixo de "Usar modelo animado em primeira pessoa").
 
-> A opção **"Usar modelo animado em primeira pessoa"** do DMZ precisa estar ligada, porque é esse modo que desenha o corpo do jogador em primeira pessoa.
+> Deixe **desligada** a opção "Usar modelo animado em primeira pessoa" do DMZ. Se ela estiver ligada, o addon não desenha nada (o DMZ assume a primeira pessoa).
 
 ## Ajuste fino (opcional)
 
-Se a franja ficar "cortada" pela câmera ou tampar demais a visão, edite `config/dmzfphair-client.properties`:
+Para ajustar onde a franja aparece na tela, edite `config/dmzfphair-client.properties`:
 
 ```properties
 enabled=true
 showAntennae=true
-# Deslocamento em pixels do modelo (1/16 de bloco), no espaço da cabeça
+# Deslocamento em pixels (1/16 de bloco), relativo à câmera
+# X = direita | Y = cima | Z = para trás (negativo = para frente)
 offsetX=0.0
 offsetY=0.0
 offsetZ=0.0
 ```
 
-Teste valores pequenos (ex.: `offsetZ=1.0` ou `-1.0`) e reabra o mundo.
+Exemplos: franja tampando muito a visão → `offsetY=1.5`; franja aparecendo pouco → `offsetZ=-1.0` ou `offsetY=-1.0`. Reabra o mundo depois de editar.
 
 ## Compilando
 
@@ -53,18 +56,17 @@ Requisitos: **JDK 17**.
 
 ## Como funciona
 
-Tudo é feito com Mixins nas classes do DMZ (nada do DMZ é alterado em disco):
-
-| Mixin | O que faz |
-|---|---|
-| `DMZHairLayerMixin` | Libera o cabelo em 1ª pessoa e filtra para mostrar só as mechas `FRONT` |
-| `DMZRacePartsLayerMixin` | Renderiza só o osso `antennas1` dos namekuseijins em 1ª pessoa |
-| `ConfigMenuScreenMixin` | Adiciona o toggle na aba Visuais do menu do DMZ |
+- `CameraHairRenderer` escuta o `RenderHandEvent` do Forge (passe das mãos em 1ª pessoa) e:
+  - resolve o penteado atual com o `HairStyleResolver` do DMZ (inclui transformações e cor);
+  - roda a **física do próprio DMZ** (`HairEntityState.simulate`) numa instância separada, usando a posição dos olhos e a rotação da câmera, com gravidade e vento reais;
+  - desenha com o `HairMeshBuilder` do DMZ, filtrando só as mechas `FRONT`;
+  - para namekuseijins, desenha o osso `antennas1` do modelo `raceparts`.
+- `ConfigMenuScreenMixin` adiciona o toggle na aba Visuais do menu do DMZ (único mixin).
 
 ## Compatibilidade
 
 - Feito com base no DragonMine Z **2.2.1** (Forge 47.x, GeckoLib 4.8.x).
-- Como usa Mixins em classes internas do DMZ, uma atualização do DMZ que renomeie esses métodos pode quebrar o addon. Nesse caso o jogo avisa no crash qual injeção falhou — é só ajustar o mixin correspondente.
+- O addon usa classes internas do DMZ (sistema de cabelo e menu). Uma atualização do DMZ que mude essas classes pode exigir ajuste no addon.
 
 ## Licença
 
