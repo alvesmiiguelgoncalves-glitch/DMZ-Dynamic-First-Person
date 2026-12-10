@@ -1,3 +1,12 @@
 {
-  "gui.dragonminez.config.fpHairAntennae": "Mostrar franja e antenas em 1ª pessoa"
+  "gui.dragonminez.config.fpHairAntennae": "Mostrar franja e antenas em 1ª pessoa",
+  "gui.dragonminez.config.fpHairSettings": "Ajustes da franja (1ª pessoa)",
+  "gui.dmzfphair.title": "Franja 1ª Pessoa",
+  "gui.dmzfphair.bobbing": "Balanço da câmera",
+  "gui.dmzfphair.strand": "Mecha %s",
+  "gui.dmzfphair.size": "Tamanho",
+  "gui.dmzfphair.x": "Posição X",
+  "gui.dmzfphair.y": "Posição Y",
+  "gui.dmzfphair.z": "Posição Z",
+  "gui.dmzfphair.reset": "Resetar mecha"
 }

@@ -1,35 +1,32 @@
 # DMZ: First Person Hair & Antennae
 
-Addon **client-side** para o [DragonMine Z](https://github.com/DragonMineZ/dragonminez) (Forge 1.20.1) que mostra, em **primeira pessoa normal** (a do Minecraft, com as mãos):
+Addon **client-side** para o [DragonMine Z](https://github.com/DragonMineZ/dragonminez) (Forge 1.20.1) que mostra em primeira pessoa:
 
 - as **4 mechas da frente** do cabelo (face `FRONT` do sistema de cabelo do DMZ), **com a física**;
 - as **antenas** dos namekuseijins (osso `antennas1`), com a cor do corpo.
 
-O cabelo é desenhado **preso à câmera**, no mesmo passe em que o jogo desenha as mãos. Não usa o modelo animado de primeira pessoa do DMZ.
+O cabelo é desenhado **preso à câmera**. Funciona tanto na primeira pessoa normal do Minecraft quanto no **modelo animado de primeira pessoa** do DMZ.
 
 Inspirado nos mods de primeira pessoa do *Sparking! Zero*.
 
-## Como ligar/desligar
+## Opções no jogo
 
-No jogo: **Menu de configurações do DMZ → Visuais → "Mostrar franja e antenas em 1ª pessoa"** (fica logo abaixo de "Usar modelo animado em primeira pessoa").
+**Menu de configurações do DMZ → Visuais**, logo abaixo de "Usar modelo animado em primeira pessoa":
 
-> Deixe **desligada** a opção "Usar modelo animado em primeira pessoa" do DMZ. Se ela estiver ligada, o addon não desenha nada (o DMZ assume a primeira pessoa).
+- **Mostrar franja e antenas em 1ª pessoa**: liga/desliga o addon.
+- **Ajustes da franja (1ª pessoa) → Abrir**: abre a abinha de ajustes (no mesmo estilo de "Layout do HUD" e "Câmera sobre o ombro"). Enquanto ela está aberta, a câmera fica em 1ª pessoa para você ver o resultado ao vivo.
 
-## Ajuste fino (opcional)
+### Na abinha de ajustes
 
-Para ajustar onde a franja aparece na tela, edite `config/dmzfphair-client.properties`:
+| Opção | O que faz |
+|---|---|
+| **Balanço da câmera** | 100% = balanço normal do Minecraft, 0% = sem balanço. Vale só em 1ª pessoa e precisa da opção "Balanço de visão" do Minecraft ligada. |
+| **Mecha 1–4** | Escolhe qual das 4 mechas da frente ajustar (um `*` indica que ela foi alterada). |
+| **Tamanho** | De x0.25 (pequena) até x2.00 (o dobro). A mecha cresce a partir da raiz. |
+| **Posição X / Y / Z** | Em pixels do modelo: X = direita, Y = cima, Z = para trás (negativo = para frente). De -8 a +8. |
+| **Resetar mecha** | Volta a mecha escolhida para o padrão. |
 
-```properties
-enabled=true
-showAntennae=true
-# Deslocamento em pixels (1/16 de bloco), relativo à câmera
-# X = direita | Y = cima | Z = para trás (negativo = para frente)
-offsetX=0.0
-offsetY=0.0
-offsetZ=0.0
-```
-
-Exemplos: franja tampando muito a visão → `offsetY=1.5`; franja aparecendo pouco → `offsetZ=-1.0` ou `offsetY=-1.0`. Reabra o mundo depois de editar.
+Tudo é salvo em `config/dmzfphair-client.properties` ao fechar a abinha. Esse arquivo também tem `offsetX/Y/Z`, que movem a franja e as antenas juntas.
 
 ## Compilando
 
@@ -56,12 +53,13 @@ Requisitos: **JDK 17**.
 
 ## Como funciona
 
-- `CameraHairRenderer` escuta o `RenderHandEvent` do Forge (passe das mãos em 1ª pessoa) e:
-  - resolve o penteado atual com o `HairStyleResolver` do DMZ (inclui transformações e cor);
-  - roda a **física do próprio DMZ** (`HairEntityState.simulate`) numa instância separada, usando a posição dos olhos e a rotação da câmera, com gravidade e vento reais;
-  - desenha com o `HairMeshBuilder` do DMZ, filtrando só as mechas `FRONT`;
-  - para namekuseijins, desenha o osso `antennas1` do modelo `raceparts`.
-- `ConfigMenuScreenMixin` adiciona o toggle na aba Visuais do menu do DMZ (único mixin).
+- `CameraHairRenderer` desenha a franja presa à câmera:
+  - na 1ª pessoa normal, junto com as mãos (`RenderHandEvent`);
+  - no modelo animado do DMZ, logo após as entidades (`RenderLevelStageEvent`), já que nesse modo o DMZ não desenha as mãos vanilla.
+  - O penteado vem do `HairStyleResolver` do DMZ, a física é a do próprio DMZ (`HairEntityState.simulate`) numa instância separada, e cada mecha é desenhada pelo `HairMeshBuilder` com seu próprio tamanho e posição.
+- `FpHairSettingsScreen` é a abinha de ajustes.
+- `ConfigMenuScreenMixin` adiciona o toggle e a abinha na aba Visuais do DMZ.
+- `BobViewMixin` escala o balanço de câmera do Minecraft em 1ª pessoa.
 
 ## Compatibilidade
 

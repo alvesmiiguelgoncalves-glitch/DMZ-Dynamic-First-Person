@@ -1,3 +1,12 @@
 {
-  "gui.dragonminez.config.fpHairAntennae": "Show Bangs & Antennae in First Person"
+  "gui.dragonminez.config.fpHairAntennae": "Show Bangs & Antennae in First Person",
+  "gui.dragonminez.config.fpHairSettings": "First Person Bangs Settings",
+  "gui.dmzfphair.title": "1st Person Bangs",
+  "gui.dmzfphair.bobbing": "View Bobbing",
+  "gui.dmzfphair.strand": "Strand %s",
+  "gui.dmzfphair.size": "Size",
+  "gui.dmzfphair.x": "Position X",
+  "gui.dmzfphair.y": "Position Y",
+  "gui.dmzfphair.z": "Position Z",
+  "gui.dmzfphair.reset": "Reset Strand"
 }

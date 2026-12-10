@@ -15,6 +15,7 @@ import com.dragonminez.common.config.FormConfig;
 import com.dragonminez.common.config.GeneralUserConfig;
 import com.dragonminez.common.config.RaceCharacterConfig;
 import com.dragonminez.common.hair.CustomHair;
+import com.dragonminez.common.hair.StrandPose;
 import com.dragonminez.common.stats.StatsCapability;
 import com.dragonminez.common.stats.StatsData;
 import com.dragonminez.common.stats.StatsProvider;
@@ -34,6 +35,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -54,9 +56,10 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Modo "camera": desenha a franja (e as antenas dos namekuseijins) presa a camera,
- * no mesmo passe em que o Minecraft desenha as maos em primeira pessoa.
- * Nao depende do modelo animado de primeira pessoa do DMZ.
+ * Modo "camera": desenha a franja (e as antenas dos namekuseijins) presa a camera.
+ *  - 1a pessoa normal: no passe das maos (RenderHandEvent).
+ *  - 1a pessoa animada do DMZ: logo apos as entidades (RenderLevelStageEvent),
+ *    porque nesse modo o DMZ nao desenha as maos vanilla.
  *
  * Espaco da camera: X = direita, Y = cima, -Z = frente. O espaco do modelo GeckoLib
  * do DMZ (rosto virado para -Z, +Y para cima) coincide com ele, entao a cabeca e
@@ -80,7 +83,14 @@ public final class CameraHairRenderer {
 	private static final HairStyleResolver RESOLVER = new HairStyleResolver();
 	private static final HairStyleResolver.Resolved RESOLVED = new HairStyleResolver.Resolved();
 	private static final HairMeshBuilder MESH = new HairMeshBuilder();
-	private static final HairMeshBuilder.VisibilityFilter FRONT_ONLY = (face, index) -> face != CustomHair.HairFace.FRONT;
+	private static final HairMeshBuilder.VisibilityFilter[] ONLY_STRAND = new HairMeshBuilder.VisibilityFilter[FpHairConfig.STRANDS];
+
+	static {
+		for (int i = 0; i < ONLY_STRAND.length; i++) {
+			final int strand = i;
+			ONLY_STRAND[i] = (face, index) -> face != CustomHair.HairFace.FRONT || index != strand;
+		}
+	}
 
 	private static HairEntityState state;
 	private static int stateOwner = Integer.MIN_VALUE;
@@ -90,34 +100,59 @@ public final class CameraHairRenderer {
 	private static final Matrix4f SIM_HEAD = new Matrix4f();
 	private static final Matrix4f SIM_HEAD_BONE = new Matrix4f();
 	private static final Matrix4f RENDER_POSE = new Matrix4f();
+	private static final Matrix4f STRAND_POSE = new Matrix4f();
 	private static final Matrix3f RENDER_NORMAL = new Matrix3f();
 
 	private CameraHairRenderer() {
 	}
 
+	/** 1a pessoa normal do Minecraft: desenha junto com as maos. */
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void onRenderHand(RenderHandEvent event) {
 		if (event.getHand() != InteractionHand.MAIN_HAND) return;
-		if (!FpHairConfig.isEnabled()) return;
-
-		Minecraft mc = Minecraft.getInstance();
-		if (!(mc.getCameraEntity() instanceof AbstractClientPlayer player) || player != mc.player) return;
-		if (!mc.options.getCameraType().isFirstPerson()) return;
-		// Se o usuario usa o modelo animado do DMZ, deixamos o DMZ cuidar de tudo.
+		AbstractClientPlayer player = localFirstPersonPlayer();
+		if (player == null) return;
+		// No modo animado do DMZ quem desenha e o onRenderLevel.
 		if (FirstPersonManager.shouldRenderFirstPerson(player)) return;
-		if (player.isInvisible() || player.isSpectator()) return;
-		if (CandyEffect.isCandy(player)) return;
+		renderAll(player, event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), event.getPartialTick());
+	}
 
+	/** Compatibilidade com o modelo animado de 1a pessoa do DMZ. */
+	@SubscribeEvent
+	public static void onRenderLevel(RenderLevelStageEvent event) {
+		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+		AbstractClientPlayer player = localFirstPersonPlayer();
+		if (player == null) return;
+		if (!FirstPersonManager.shouldRenderFirstPerson(player)) return;
+
+		float partialTick = event.getPartialTick();
+		Minecraft mc = Minecraft.getInstance();
+		MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+		int light = mc.getEntityRenderDispatcher().getPackedLightCoords(player, partialTick);
+		// PoseStack vazia = espaco da camera (o balanco ja esta na projecao).
+		renderAll(player, new PoseStack(), buffers, light, partialTick);
+		buffers.endBatch(RenderType.entityCutoutNoCull(HAIR_TEXTURE));
+		buffers.endBatch(RenderType.entityTranslucent(PARTS_TEXTURE));
+		buffers.endBatch(RenderType.entityTranslucent(PARTS_SHADOW_TEXTURE));
+	}
+
+	private static AbstractClientPlayer localFirstPersonPlayer() {
+		if (!FpHairConfig.isEnabled()) return null;
+		Minecraft mc = Minecraft.getInstance();
+		if (!(mc.getCameraEntity() instanceof AbstractClientPlayer player) || player != mc.player) return null;
+		if (!mc.options.getCameraType().isFirstPerson()) return null;
+		if (player.isInvisible() || player.isSpectator()) return null;
+		if (CandyEffect.isCandy(player)) return null;
+		return player;
+	}
+
+	private static void renderAll(AbstractClientPlayer player, PoseStack poseStack, MultiBufferSource buffers,
+								  int light, float partialTick) {
 		StatsData stats = StatsProvider.get(StatsCapability.INSTANCE, player).orElse(null);
 		if (stats == null || !stats.getStatus().isHasCreatedCharacter()) return;
 		Character character = stats.getCharacter();
 		String form = character.getActiveForm();
 		if (form != null && form.toLowerCase(Locale.ROOT).contains("oozaru")) return;
-
-		float partialTick = event.getPartialTick();
-		PoseStack poseStack = event.getPoseStack();
-		MultiBufferSource buffers = event.getMultiBufferSource();
-		int light = event.getPackedLight();
 
 		buildHeadLocal(stats);
 		buildViewToWorld(player, partialTick);
@@ -186,9 +221,31 @@ public final class CameraHairRenderer {
 		RENDER_NORMAL.set(poseStack.last().normal());
 
 		VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(HAIR_TEXTURE));
-		MESH.emit(buffer, RENDER_POSE, RENDER_NORMAL, state, useSimulation,
-				toRgb(RESOLVED.rgbFrom), toRgb(RESOLVED.rgbTo), RESOLVED.forceColorFrom, RESOLVED.forceColorTo,
-				light, OverlayTexture.NO_OVERLAY, 1.0f, true, null, FRONT_ONLY, null);
+		int rgbFrom = toRgb(RESOLVED.rgbFrom);
+		int rgbTo = toRgb(RESOLVED.rgbTo);
+
+		// Uma chamada por mecha, cada uma com seu proprio tamanho e posicao.
+		for (int i = 0; i < FpHairConfig.STRANDS; i++) {
+			int flat = HairEntityState.flatIndex(CustomHair.HairFace.FRONT, i);
+			if (!state.isPresent(flat)) continue;
+			StrandPose pose = state.pose(flat);
+			float scale = FpHairConfig.getStrandScale(i);
+
+			STRAND_POSE.set(RENDER_POSE).translate(
+					FpHairConfig.getStrandOffset(i, 0) / 16.0f,
+					FpHairConfig.getStrandOffset(i, 1) / 16.0f,
+					FpHairConfig.getStrandOffset(i, 2) / 16.0f);
+			if (scale != 1.0f && pose != null) {
+				// Escala a partir da raiz da mecha, para ela crescer "para fora" sem sair do lugar.
+				STRAND_POSE.translate(pose.root.x, pose.root.y, pose.root.z)
+						.scale(scale)
+						.translate(-pose.root.x, -pose.root.y, -pose.root.z);
+			}
+
+			MESH.emit(buffer, STRAND_POSE, RENDER_NORMAL, state, useSimulation,
+					rgbFrom, rgbTo, RESOLVED.forceColorFrom, RESOLVED.forceColorTo,
+					light, OverlayTexture.NO_OVERLAY, 1.0f, true, null, ONLY_STRAND[i], null);
+		}
 	}
 
 	private static void renderAntennae(StatsData stats, Character character, PoseStack poseStack,

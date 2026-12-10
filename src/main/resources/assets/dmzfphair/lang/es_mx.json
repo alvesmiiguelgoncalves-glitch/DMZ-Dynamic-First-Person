@@ -1,3 +1,12 @@
 {
-  "gui.dragonminez.config.fpHairAntennae": "Mostrar flequillo y antenas en 1ª persona"
+  "gui.dragonminez.config.fpHairAntennae": "Mostrar flequillo y antenas en 1ª persona",
+  "gui.dragonminez.config.fpHairSettings": "Ajustes del flequillo (1ª persona)",
+  "gui.dmzfphair.title": "Flequillo 1ª Persona",
+  "gui.dmzfphair.bobbing": "Balanceo de cámara",
+  "gui.dmzfphair.strand": "Mechón %s",
+  "gui.dmzfphair.size": "Tamaño",
+  "gui.dmzfphair.x": "Posición X",
+  "gui.dmzfphair.y": "Posición Y",
+  "gui.dmzfphair.z": "Posición Z",
+  "gui.dmzfphair.reset": "Reiniciar mechón"
 }
