@@ -64,13 +64,15 @@ public class FpHairSettingsScreen extends ScaledScreen {
 
 		this.panelX = getUiWidth() - PANEL_W - MARGIN;
 		this.panelY = (getUiHeight() - PANEL_H) / 2;
+		int visibleSlots = FpHairConfig.showTopStrands() ? FpHairConfig.SLOTS : FpHairConfig.FRONT_SLOTS;
+		if (selectedStrand >= visibleSlots) selectedStrand = 0;
 		int strand = selectedStrand;
 
 		this.bobSlider = slider(0.0f, 100.0f, FpHairConfig.getBobbingPercent(), 1.0f, AxisSlider.Axis.Y,
 				v -> FpHairConfig.setBobbingPercent(Math.round(v)));
 
 		this.strandButton = button(strandLabel(), b -> {
-			selectedStrand = (selectedStrand + 1) % FpHairConfig.STRANDS;
+			selectedStrand = (selectedStrand + 1) % visibleSlots;
 			this.rebuildWidgets();
 		});
 
@@ -130,7 +132,10 @@ public class FpHairSettingsScreen extends ScaledScreen {
 
 	private MutableComponent strandLabel() {
 		String suffix = FpHairConfig.isStrandDefault(selectedStrand) ? "" : " *";
-		return tr("gui.dmzfphair.strand", selectedStrand + 1).append(suffix);
+		MutableComponent name = selectedStrand < FpHairConfig.FRONT_SLOTS
+				? tr("gui.dmzfphair.strand", selectedStrand + 1)
+				: tr("gui.dmzfphair.strand_top", selectedStrand - FpHairConfig.FRONT_SLOTS + 1);
+		return name.append(suffix);
 	}
 
 	@Override
@@ -142,7 +147,7 @@ public class FpHairSettingsScreen extends ScaledScreen {
 		TextUtil.drawCenteredStringWithBorder(graphics, this.font, tr("gui.dmzfphair.title"),
 				this.panelX + PANEL_W / 2, this.panelY + 15, 0xFFFFD700);
 
-		label(graphics, "gui.dmzfphair.bobbing", Math.round(this.bobSlider.getValue()) + "%", this.bobSlider.getY());
+		label(graphics, "gui.dmzfphair.bobbing_hair", Math.round(this.bobSlider.getValue()) + "%", this.bobSlider.getY());
 		label(graphics, "gui.dmzfphair.size", String.format("x%.2f", this.sizeSlider.getValue()), this.sizeSlider.getY());
 		label(graphics, "gui.dmzfphair.x", String.format("%.1f px", this.xSlider.getValue()), this.xSlider.getY());
 		label(graphics, "gui.dmzfphair.y", String.format("%.1f px", this.ySlider.getValue()), this.ySlider.getY());
